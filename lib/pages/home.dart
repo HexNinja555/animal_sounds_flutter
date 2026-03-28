@@ -1,10 +1,18 @@
 import 'dart:ui';
 
 import 'package:animal_sounds_flutter/pages/animal_info_page.dart';
+import 'package:animal_sounds_flutter/pages/compare_page.dart';
+import 'package:animal_sounds_flutter/pages/daily_discovery_page.dart';
 import 'package:animal_sounds_flutter/pages/favorites_page.dart';
+import 'package:animal_sounds_flutter/pages/gallery_page.dart';
 import 'package:animal_sounds_flutter/pages/quiz_start_page.dart';
+import 'package:animal_sounds_flutter/pages/sound_guess_game_page.dart';
+import 'package:animal_sounds_flutter/providers/daily_provider.dart';
 import 'package:animal_sounds_flutter/providers/favorites_provider.dart';
+import 'package:animal_sounds_flutter/providers/usage_stats_provider.dart';
 import 'package:animal_sounds_flutter/widgets/banner_ad_widget.dart';
+import 'package:animal_sounds_flutter/widgets/challenge_progress_widget.dart';
+import 'package:animal_sounds_flutter/widgets/discovery_progress_widget.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -99,9 +107,205 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
           children: [
             SizedBox(height: MediaQuery.of(context).padding.top + kToolbarHeight + 8),
             const BannerAdWidget(),
+            // Daily Discovery Banner
+            _buildDailyDiscoveryBanner(),
+            // Discovery Progress + Weekly Challenge row
+            _buildProgressRow(),
+            // Feature shortcut bar
+            _buildFeatureBar(),
             _buildCategoryChips(),
             Expanded(
               child: _buildAnimalGrid(),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // Daily Discovery Banner
+  // ---------------------------------------------------------------------------
+  Widget _buildDailyDiscoveryBanner() {
+    return Consumer<DailyProvider>(
+      builder: (context, dailyProvider, _) {
+        final dailyAnimal = dailyProvider.getDailyAnimal();
+        final streak = dailyProvider.currentStreak;
+
+        return GestureDetector(
+          onTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const DailyDiscoveryPage()),
+            );
+          },
+          child: Container(
+            margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [Color(0xFFFFF8E1), Color(0xFFFFECB3)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.circular(16),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.amber.withOpacity(0.15),
+                  blurRadius: 10,
+                  offset: const Offset(0, 3),
+                ),
+              ],
+            ),
+            child: Row(
+              children: [
+                // Animal image
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: Image.asset(
+                    dailyAnimal.imagePath,
+                    width: 48,
+                    height: 48,
+                    fit: BoxFit.contain,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                // Text info
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'daily_animal'.tr(),
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFFAA8800),
+                          letterSpacing: 0.5,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        dailyAnimal.name.tr(),
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                          color: Color(0xFF5D4E3C),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                // Streak indicator
+                if (streak > 0)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.orange.withOpacity(0.15),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.local_fire_department_rounded,
+                          size: 16,
+                          color: Colors.deepOrange,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          '$streak',
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w800,
+                            color: Colors.deepOrange,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                const SizedBox(width: 6),
+                const Icon(
+                  Icons.chevron_right_rounded,
+                  size: 20,
+                  color: Color(0xFFAA8800),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // Progress Row (Discovery + Weekly Challenge)
+  // ---------------------------------------------------------------------------
+  Widget _buildProgressRow() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 2),
+      child: Column(
+        children: [
+          const DiscoveryProgressWidget(),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            child: Row(
+              children: const [
+                Expanded(child: ChallengeProgressWidget()),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // Feature shortcut bar
+  // ---------------------------------------------------------------------------
+  Widget _buildFeatureBar() {
+    return SizedBox(
+      height: 44,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: Row(
+          children: [
+            _FeatureShortcut(
+              icon: Icons.compare_arrows_rounded,
+              label: 'compare'.tr(),
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const ComparePage()),
+                );
+              },
+            ),
+            const SizedBox(width: 8),
+            _FeatureShortcut(
+              icon: Icons.palette_rounded,
+              label: 'gallery'.tr(),
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const GalleryPage()),
+                );
+              },
+            ),
+            const SizedBox(width: 8),
+            _FeatureShortcut(
+              icon: Icons.headphones_rounded,
+              label: 'sound_game'.tr(),
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                      builder: (_) => const SoundGuessGamePage()),
+                );
+              },
             ),
           ],
         ),
@@ -271,9 +475,19 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                   icon: icon,
                   isSelected: isSelected,
                   onTap: () {
-                    categoryProvider.selectCategory(
-                      isAll ? null : categoryProvider.categories[index - 1].id,
-                    );
+                    final selectedId =
+                        isAll ? null : categoryProvider.categories[index - 1].id;
+                    categoryProvider.selectCategory(selectedId);
+
+                    // Track category navigation for usage stats
+                    if (!isAll) {
+                      final usageStats = Provider.of<UsageStatsProvider>(
+                        context,
+                        listen: false,
+                      );
+                      // Increment daily activity on category browsing
+                      usageStats.incrementAppOpens();
+                    }
                   },
                 ),
               );
@@ -379,6 +593,52 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
 // =============================================================================
 // Private widgets
 // =============================================================================
+
+/// Small feature shortcut button for the horizontal bar.
+class _FeatureShortcut extends StatelessWidget {
+  const _FeatureShortcut({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: const Color(0xFFE0D6CC),
+            width: 1,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 16, color: const Color(0xFF8D7B6A)),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: Color(0xFF5D4E3C),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
 
 /// Circular icon button used in the app bar.
 class _AppBarCircleButton extends StatelessWidget {
